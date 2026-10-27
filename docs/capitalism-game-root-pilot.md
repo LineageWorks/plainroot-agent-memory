@@ -35,21 +35,40 @@ commands.
 
 ## Controlled workflow
 
-The repository includes `examples/capitalism-game-root/pilot-smoke.py`. It is a
-black-box wiring check: it reads the runner's initial JSONL status, writes a
-temporary handoff to a private temporary database, restarts the memory daemon,
-and checks that a fresh game process and the handoff are available again. It
-does not modify the game directory, write into the user's normal memory store,
-or measure whether memory improves an agent's decisions.
+The repository includes two black-box workflows. `pilot-smoke.py` checks the
+JSONL and daemon-restart wiring. `controlled-pilot.py` compares a fresh
+discovery against a memory-assisted handoff for a deterministic chair-pricing
+task. Both use a private temporary database and remove it on exit. Neither
+modifies the game directory or writes into the user's normal memory store.
 
-Run it after building the memory project and game runner:
+Run either after building the memory project and game runner:
 
 ```sh
 ./scripts/run.sh python3 examples/capitalism-game-root/pilot-smoke.py
+./scripts/run.sh python3 examples/capitalism-game-root/controlled-pilot.py
 ```
 
 Pass `--game-runner PATH` if the game executable is outside its default build
 location.
+
+### Recorded deterministic comparison
+
+The first controlled run found Factory C and its chair-sales module in a
+discovery session, then stored that handoff only in the temporary database. It
+compared fresh game processes starting from state hash
+`93cf5dc4d2211844`:
+
+| Run | Discovery/verification queries | Game commands | Tick | Net profit | Units sold |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No memory | 2 | 6 | 500 | 3130 | 155 |
+| Memory-assisted | 1 | 5 | 500 | 3130 | 155 |
+
+Both runs set the chair price to 130 and ended with the same state hash,
+`33b5514f8c83586a`. The remembered factory and module were checked against the
+current observation before the action. In this scripted task, the handoff
+avoided one discovery query without changing the result. This is evidence for
+cross-session handoff mechanics only; it does not show that an LLM agent makes
+better decisions with memory.
 
 1. Choose one bounded task with a visible outcome, such as investigating how a
    sale-price change affects chair sales in a fixed scenario.
