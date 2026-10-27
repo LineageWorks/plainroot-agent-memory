@@ -35,6 +35,22 @@ commands.
 
 ## Controlled workflow
 
+The repository includes `examples/capitalism-game-root/pilot-smoke.py`. It is a
+black-box wiring check: it reads the runner's initial JSONL status, writes a
+temporary handoff to a private temporary database, restarts the memory daemon,
+and checks that a fresh game process and the handoff are available again. It
+does not modify the game directory, write into the user's normal memory store,
+or measure whether memory improves an agent's decisions.
+
+Run it after building the memory project and game runner:
+
+```sh
+./scripts/run.sh python3 examples/capitalism-game-root/pilot-smoke.py
+```
+
+Pass `--game-runner PATH` if the game executable is outside its default build
+location.
+
 1. Choose one bounded task with a visible outcome, such as investigating how a
    sale-price change affects chair sales in a fixed scenario.
 2. Record the scenario, initial observations, task prompt, policy, action trace,
