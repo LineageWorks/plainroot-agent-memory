@@ -36,6 +36,9 @@ Useful commands:
 
 ```sh
 plainroot-memory search --project capitalism-game-root --query "task terms"
+plainroot-memory search --project capitalism-game-root --query "task terms" \
+  --category handoff --source-kind project-file --compact
+plainroot-memory list --project capitalism-game-root --category decision --compact
 plainroot-memory put --project capitalism-game-root --category decision \
   --content "Concise approved memory" --source-kind user-confirmed
 plainroot-memory get --project capitalism-game-root --id 1

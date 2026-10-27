@@ -69,6 +69,30 @@ int main() {
       const auto matches = store.search("capitalism-game-root", "TIMBER", 10);
       require(matches.size() == 1 && matches.front().id == first.id,
               "search should match case-insensitively within one project");
+      const auto filtered_record = store.put(
+          "capitalism-game-root", "finding", "Verify timber supply first.",
+          "project-file", std::string("timber-plan.md"), std::nullopt);
+      const auto filtered_matches = store.search(
+          "capitalism-game-root", "TIMBER", 10,
+          {.category = "finding", .source_kind = "project-file"});
+      require(filtered_matches.size() == 1 &&
+                  filtered_matches.front().id == filtered_record.id,
+              "search filters should combine category and source kind");
+      const auto filtered_page = store.list(
+          "capitalism-game-root", 1, 0,
+          {.category = "finding", .source_kind = "project-file"});
+      require(filtered_page.size() == 1 &&
+                  filtered_page.front().id == filtered_record.id,
+              "list filters should apply before pagination");
+      bool invalid_filter = false;
+      try {
+        (void)store.list("capitalism-game-root", 10, 0,
+                         {.category = std::nullopt,
+                          .source_kind = "untrusted-source"});
+      } catch (const StoreError& error) {
+        invalid_filter = error.code() == "invalid_argument";
+      }
+      require(invalid_filter, "unsupported source-kind filters must be rejected");
       const auto page = store.list("plainroot-desktop", 1, 0);
       require(page.size() == 1 && page.front().id == other_project.id,
               "list should be project-scoped and paginated");

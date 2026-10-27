@@ -119,17 +119,23 @@ Json handle_request(const Json& request, MemoryStore& store) {
       return success({{"memory", record_json(record)}});
     }
     if (operation == "search") {
+      const MemoryFilters filters{
+          optional_string(request, "category"),
+          optional_string(request, "source_kind")};
       const auto records = store.search(
           project, required_string(request, "query"),
-          optional_size(request, "limit", 10, 100));
+          optional_size(request, "limit", 10, 100), filters);
       Json result = Json::array();
       for (const auto& record : records) result.push_back(record_json(record));
       return success({{"memories", std::move(result)}});
     }
     if (operation == "list") {
+      const MemoryFilters filters{
+          optional_string(request, "category"),
+          optional_string(request, "source_kind")};
       const auto records = store.list(
           project, optional_size(request, "limit", 100, 200),
-          optional_size(request, "offset", 0, 1'000'000));
+          optional_size(request, "offset", 0, 1'000'000), filters);
       Json result = Json::array();
       for (const auto& record : records) result.push_back(record_json(record));
       return success({{"memories", std::move(result)}});

@@ -31,11 +31,35 @@ int main() {
         json{{"protocol_version", 1},
              {"op", "search"},
              {"project", "capitalism-game-root"},
-             {"query", "scripted"}},
+             {"query", "scripted"},
+             {"category", "goal"},
+             {"source_kind", "user-confirmed"}},
         store);
     require(search.value("ok", false) &&
                 search.at("result").at("memories").size() == 1,
             "search request should return the matching project memory");
+
+    const auto list = handle_request(
+        json{{"protocol_version", 1},
+             {"op", "list"},
+             {"project", "capitalism-game-root"},
+             {"category", "goal"},
+             {"source_kind", "user-confirmed"}},
+        store);
+    require(list.value("ok", false) &&
+                list.at("result").at("memories").size() == 1,
+            "list request should forward category and source-kind filters");
+
+    const auto invalid_filter = handle_request(
+        json{{"protocol_version", 1},
+             {"op", "search"},
+             {"project", "capitalism-game-root"},
+             {"query", "scripted"},
+             {"source_kind", "unknown"}},
+        store);
+    require(!invalid_filter.value("ok", true) &&
+                invalid_filter.at("error").at("code") == "invalid_argument",
+            "protocol should reject invalid source-kind filters");
 
     auto stale = handle_request(
         json{{"protocol_version", 1},

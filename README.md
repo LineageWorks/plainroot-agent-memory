@@ -35,7 +35,19 @@ In another terminal, use the client:
   --content 'Keep the timber chain profitable before expanding.'
 ./builddir/plainroot-memory search \
   --project capitalism-game-root --query timber
+./builddir/plainroot-memory search \
+  --project capitalism-game-root --query timber \
+  --category finding --source-kind project-file --compact
+./builddir/plainroot-memory list \
+  --project capitalism-game-root --category decision --compact
 ```
+
+`list` and `search` accept exact `--category` and `--source-kind` filters.
+Add `--compact` for a one-line JSON array of records with their ID, category,
+revision, source kind, and up to 120 Unicode codepoints of content (with an
+ellipsis when truncated). Compact search rows also include `matched_in` fields
+(`content`, `category`, or `source_ref`). An empty result is `[]`. The default
+output remains the complete formatted protocol response.
 
 The daemon stores data beneath `$XDG_DATA_HOME/plainroot/agent-memory/` and
 uses `$XDG_RUNTIME_DIR/plainroot/agent-memory.sock`. It requires an active user

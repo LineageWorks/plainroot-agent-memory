@@ -32,14 +32,17 @@ precision, for example `2026-12-01T00:00:00Z`.
 ### Search and list
 
 ```json
-{"protocol_version":1,"op":"search","project":"capitalism-game-root","query":"cash","limit":10}
-{"protocol_version":1,"op":"list","project":"capitalism-game-root","limit":100,"offset":0}
+{"protocol_version":1,"op":"search","project":"capitalism-game-root","query":"cash","limit":10,"category":"decision","source_kind":"user-confirmed"}
+{"protocol_version":1,"op":"list","project":"capitalism-game-root","limit":100,"offset":0,"category":"decision","source_kind":"user-confirmed"}
 ```
 
 Search results are ASCII case-insensitive substring matches within one project.
-`limit` is at most 100; list pages are at most 200. List order is ascending ID;
-search order is most recently updated first. Each memory body is limited to
-16 KiB and each source reference to 2 KiB. History returns the most recent 1000
+Optional `category` and `source_kind` fields filter results by exact value
+before the limit and offset are applied. `category` must be a lowercase slug;
+`source_kind` must be one of the supported provenance values above. `limit` is
+at most 100; list pages are at most 200. List order is ascending ID; search
+order is most recently updated first. Each memory body is limited to 16 KiB
+and each source reference to 2 KiB. History returns the most recent 1000
 revisions in ascending order.
 
 ### Read, history, correct, and delete

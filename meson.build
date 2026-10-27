@@ -14,6 +14,7 @@ project(
 plainroot_core = dependency('plainroot-core', version: '>= 0.6.0')
 sqlite = dependency('sqlite3', version: '>= 3.24.0')
 nlohmann_json = dependency('nlohmann_json', version: '>= 3.10.0')
+python3 = find_program('python3')
 
 private_inc = include_directories('src')
 memory_store = static_library(
@@ -40,9 +41,10 @@ daemon = executable(
   install: true,
 )
 
-executable(
+client = executable(
   'plainroot-memory',
   'src/client_main.cpp',
+  'src/client_output.cpp',
   'src/unix_client.cpp',
   'src/paths.cpp',
   'src/usage_log.cpp',
@@ -99,6 +101,21 @@ protocol_test = executable(
   dependencies: memory_store_dep,
 )
 test('versioned memory request protocol', protocol_test)
+
+client_output_test = executable(
+  'plainroot-agent-memory-client-output-test',
+  'tests/client_output_test.cpp',
+  'src/client_output.cpp',
+  include_directories: private_inc,
+  dependencies: nlohmann_json,
+)
+test('compact memory client output', client_output_test)
+
+test(
+  'memory CLI compact filters',
+  python3,
+  args: [files('tests/client_cli_test.py'), daemon, client],
+)
 
 socket_test = executable(
   'plainroot-agent-memory-socket-test',

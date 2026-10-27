@@ -10,6 +10,11 @@
 
 namespace plainroot::agent_memory {
 
+struct MemoryFilters {
+  std::optional<std::string> category;
+  std::optional<std::string> source_kind;
+};
+
 class MemoryStore final {
  public:
   explicit MemoryStore(const std::string& database_path);
@@ -27,9 +32,11 @@ class MemoryStore final {
                                   std::int64_t id);
   std::vector<MemoryRecord> search(const std::string& project,
                                    const std::string& query,
-                                   std::size_t limit);
+                                   std::size_t limit,
+                                   const MemoryFilters& filters = {});
   std::vector<MemoryRecord> list(const std::string& project,
-                                 std::size_t limit, std::size_t offset);
+                                 std::size_t limit, std::size_t offset,
+                                 const MemoryFilters& filters = {});
   std::vector<MemoryRevision> history(const std::string& project,
                                       std::int64_t id);
   MemoryRecord correct(const std::string& project, std::int64_t id,

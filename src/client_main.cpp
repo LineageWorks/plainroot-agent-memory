@@ -1,4 +1,5 @@
 #include "paths.hpp"
+#include "client_output.hpp"
 #include "usage_log.hpp"
 #include "unix_client.hpp"
 
@@ -31,14 +32,16 @@ void usage(const char* executable) {
             << "Operations:\n"
             << "  health\n"
             << "  put --project KEY --content TEXT [--category SLUG] [--source-kind KIND] [--source-ref REF] [--expires-at UTC]\n"
-            << "  search --project KEY --query TEXT [--limit N]\n"
-            << "  list --project KEY [--limit N] [--offset N]\n"
+            << "  search --project KEY --query TEXT [--limit N] [--category SLUG] [--source-kind KIND] [--compact]\n"
+            << "  list --project KEY [--limit N] [--offset N] [--category SLUG] [--source-kind KIND] [--compact]\n"
             << "  get --project KEY --id ID\n"
             << "  history --project KEY --id ID\n"
             << "  correct --project KEY --id ID --expected-revision N --content TEXT\n"
             << "  delete --project KEY --id ID --expected-revision N\n"
             << "  export --project KEY [--output FILE]\n"
-            << "\nExport writes one JSON memory record per line; --output - writes stdout.\n";
+            << "\nCompact list/search output is a one-line JSON array. Search output\n"
+            << "includes matched_in fields (content, category, source_ref).\n"
+            << "Export writes one JSON memory record per line; --output - writes stdout.\n";
 }
 
 std::int64_t parse_integer(const std::string& value, const char* option) {
@@ -56,6 +59,11 @@ Options parse_options(int argc, char** argv, int first) {
     const std::string name = argv[index];
     if (name.size() < 3 || name.rfind("--", 0) != 0)
       throw std::runtime_error("Expected an --option, got: " + name);
+    if (name == "--compact") {
+      if (!options.emplace("compact", "true").second)
+        throw std::runtime_error("Duplicate option: " + name);
+      continue;
+    }
     if (index + 1 >= argc)
       throw std::runtime_error(name + " requires a value");
     if (!options.emplace(name.substr(2), argv[++index]).second)
@@ -241,14 +249,20 @@ Json make_request(const std::string& operation, const Options& options) {
     return request;
   }
   if (operation == "search") {
-    reject_unknown(options, {"project", "query", "limit"});
+    reject_unknown(options, {"project", "query", "limit", "category",
+                             "source-kind", "compact"});
     request["query"] = required(options, "query");
     const auto limit = options.find("limit");
     if (limit != options.end()) request["limit"] = parse_integer(limit->second, "--limit");
+    const auto category = options.find("category");
+    if (category != options.end()) request["category"] = category->second;
+    const auto source_kind = options.find("source-kind");
+    if (source_kind != options.end()) request["source_kind"] = source_kind->second;
     return request;
   }
   if (operation == "list") {
-    reject_unknown(options, {"project", "limit", "offset"});
+    reject_unknown(options, {"project", "limit", "offset", "category",
+                             "source-kind", "compact"});
     const auto limit = options.find("limit");
     if (limit != options.end()) request["limit"] = parse_integer(limit->second, "--limit");
     const auto offset = options.find("offset");
@@ -260,6 +274,10 @@ Json make_request(const std::string& operation, const Options& options) {
         throw std::runtime_error("--offset must be a non-negative integer");
       request["offset"] = parsed;
     }
+    const auto category = options.find("category");
+    if (category != options.end()) request["category"] = category->second;
+    const auto source_kind = options.find("source-kind");
+    if (source_kind != options.end()) request["source_kind"] = source_kind->second;
     return request;
   }
   if (operation == "get" || operation == "history") {
@@ -313,7 +331,14 @@ int main(int argc, char** argv) {
         return exit_code;
       }
       const auto result = response(socket_path, make_request(operation, options));
-      std::cout << result.dump(2) << '\n';
+      if (options.contains("compact")) {
+        std::optional<std::string_view> query;
+        if (operation == "search") query = options.at("query");
+        std::cout << plainroot::agent_memory::compact_records_json(
+            result, operation, query);
+      } else {
+        std::cout << result.dump(2) << '\n';
+      }
       usage_log.finish("success", result_count(operation, result));
       return 0;
     } catch (...) {

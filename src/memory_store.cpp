@@ -137,6 +137,20 @@ bool valid_slug(std::string_view value, std::size_t maximum) {
   });
 }
 
+bool valid_source_kind(std::string_view value) {
+  static const std::set<std::string_view> allowed_sources{
+      "user-confirmed", "agent-proposed", "agent-inferred", "project-file",
+      "prior-memory"};
+  return allowed_sources.contains(value);
+}
+
+void validate_filters(const MemoryFilters& filters) {
+  if (filters.category && !valid_slug(*filters.category, 64))
+    throw StoreError("invalid_argument", "category filter must be a lowercase slug");
+  if (filters.source_kind && !valid_source_kind(*filters.source_kind))
+    throw StoreError("invalid_argument", "unsupported source_kind filter");
+}
+
 bool valid_utc_timestamp(std::string_view value) {
   if (value.size() != 20 || value[4] != '-' || value[7] != '-' ||
       value[10] != 'T' || value[13] != ':' || value[16] != ':' ||
@@ -180,10 +194,7 @@ void validate_record_fields(const std::string& project,
     throw StoreError("invalid_argument", "category must be a lowercase slug");
   if (content.empty() || content.size() > kMaxContentBytes)
     throw StoreError("invalid_argument", "content must be 1 to 16384 bytes");
-  static const std::set<std::string> allowed_sources{
-      "user-confirmed", "agent-proposed", "agent-inferred", "project-file",
-      "prior-memory"};
-  if (!allowed_sources.contains(source_kind))
+  if (!valid_source_kind(source_kind))
     throw StoreError("invalid_argument", "unsupported source_kind");
   if (source_ref && source_ref->size() > kMaxSourceRefBytes)
     throw StoreError("invalid_argument", "source_ref exceeds 2048 bytes");
@@ -391,7 +402,8 @@ std::optional<MemoryRecord> MemoryStore::get(const std::string& project,
 
 std::vector<MemoryRecord> MemoryStore::search(const std::string& project,
                                               const std::string& query,
-                                              std::size_t limit) {
+                                              std::size_t limit,
+                                              const MemoryFilters& filters) {
   purge_expired();
   if (!valid_slug(project, 80))
     throw StoreError("invalid_argument", "project must be a lowercase slug");
@@ -399,19 +411,24 @@ std::vector<MemoryRecord> MemoryStore::search(const std::string& project,
     throw StoreError("invalid_argument", "query must be 1 to 256 bytes");
   if (limit == 0 || limit > 100)
     throw StoreError("invalid_argument", "search limit must be from 1 to 100");
+  validate_filters(filters);
 
   const std::string sql = std::string("SELECT ") + kMemoryColumns +
       " FROM memories WHERE project=?1 AND ("
       "instr(lower(content),lower(?2))>0 OR "
       "instr(lower(category),lower(?2))>0 OR "
       "instr(lower(source_ref),lower(?2))>0) "
-      "AND (expires_at IS NULL OR expires_at>?3) "
-      "ORDER BY updated_at DESC,id DESC LIMIT ?4";
+      "AND (?3 IS NULL OR category=?3) "
+      "AND (?4 IS NULL OR source_kind=?4) "
+      "AND (expires_at IS NULL OR expires_at>?5) "
+      "ORDER BY updated_at DESC,id DESC LIMIT ?6";
   Statement statement(database_, sql.c_str());
   statement.bind_text(1, project);
   statement.bind_text(2, query);
-  statement.bind_text(3, utc_now());
-  statement.bind_int64(4, static_cast<std::int64_t>(limit));
+  statement.bind_optional_text(3, filters.category);
+  statement.bind_optional_text(4, filters.source_kind);
+  statement.bind_text(5, utc_now());
+  statement.bind_int64(6, static_cast<std::int64_t>(limit));
   std::vector<MemoryRecord> records;
   while (statement.row()) records.push_back(read_memory(statement.get()));
   return records;
@@ -419,22 +436,28 @@ std::vector<MemoryRecord> MemoryStore::search(const std::string& project,
 
 std::vector<MemoryRecord> MemoryStore::list(const std::string& project,
                                             std::size_t limit,
-                                            std::size_t offset) {
+                                            std::size_t offset,
+                                            const MemoryFilters& filters) {
   purge_expired();
   if (!valid_slug(project, 80))
     throw StoreError("invalid_argument", "project must be a lowercase slug");
   if (limit == 0 || limit > 200 || offset > 1'000'000)
     throw StoreError("invalid_argument", "list page limit or offset is out of range");
+  validate_filters(filters);
 
   const std::string sql = std::string("SELECT ") + kMemoryColumns +
       " FROM memories WHERE project=?1 AND "
-      "(expires_at IS NULL OR expires_at>?2) "
-      "ORDER BY id ASC LIMIT ?3 OFFSET ?4";
+      "(?2 IS NULL OR category=?2) "
+      "AND (?3 IS NULL OR source_kind=?3) "
+      "AND (expires_at IS NULL OR expires_at>?4) "
+      "ORDER BY id ASC LIMIT ?5 OFFSET ?6";
   Statement statement(database_, sql.c_str());
   statement.bind_text(1, project);
-  statement.bind_text(2, utc_now());
-  statement.bind_int64(3, static_cast<std::int64_t>(limit));
-  statement.bind_int64(4, static_cast<std::int64_t>(offset));
+  statement.bind_optional_text(2, filters.category);
+  statement.bind_optional_text(3, filters.source_kind);
+  statement.bind_text(4, utc_now());
+  statement.bind_int64(5, static_cast<std::int64_t>(limit));
+  statement.bind_int64(6, static_cast<std::int64_t>(offset));
   std::vector<MemoryRecord> records;
   while (statement.row()) records.push_back(read_memory(statement.get()));
   return records;
