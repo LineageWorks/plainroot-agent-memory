@@ -35,17 +35,20 @@ commands.
 
 ## Controlled workflow
 
-The repository includes two black-box workflows. `pilot-smoke.py` checks the
+The repository includes three black-box workflows. `pilot-smoke.py` checks the
 JSONL and daemon-restart wiring. `controlled-pilot.py` compares a fresh
 discovery against a memory-assisted handoff for a deterministic chair-pricing
-task. Both use a private temporary database and remove it on exit. Neither
-modifies the game directory or writes into the user's normal memory store.
+task. `strategy-pilot.py` tests a saved recipe decision against fresh exhaustive
+discovery at two simulation horizons. They use a private temporary database
+and remove it on exit. None modifies the game directory or writes into the
+user's normal memory store.
 
-Run either after building the memory project and game runner:
+Run any workflow after building the memory project and game runner:
 
 ```sh
 ./scripts/run.sh python3 examples/capitalism-game-root/pilot-smoke.py
 ./scripts/run.sh python3 examples/capitalism-game-root/controlled-pilot.py
+./scripts/run.sh python3 examples/capitalism-game-root/strategy-pilot.py
 ```
 
 Pass `--game-runner PATH` if the game executable is outside its default build
@@ -102,24 +105,43 @@ fixed price policy, and the command-count difference also reflects extra
 exploration by the no-memory agent. It does not establish a general improvement
 in agent decision quality.
 
-1. Choose one bounded task with a visible outcome, such as investigating how a
-   sale-price change affects chair sales in a fixed scenario.
-2. Record the scenario, initial observations, task prompt, policy, action trace,
-   final outcome, and `state_hash`. Keep game saves and memory data separate.
-3. Run a baseline in a fresh `simulation_runner --jsonl` process without
-   retrieving memory. Use a scripted policy or a fixed prompt and record its
-   actions and results.
-4. Create one concise handoff or decision through an explicit
-   `plainroot-memory put --project capitalism-game-root ...` operation. Restart
-   the game process; for the persistence check, also restart the memory daemon.
-5. Repeat the same task and policy in a fresh game process. Retrieve only
-   `capitalism-game-root` records relevant to the task, inspect provenance, and
-   let the agent decide whether the memory applies to the current observation.
-6. Repeat each condition enough times to separate memory usefulness from
-   stochastic agent choices. The deterministic game state and action trace
-   allow the simulation result to be compared exactly when the policy is
-   scripted; they do not make an LLM policy deterministic.
-7. Inspect, correct, and delete the pilot record. Confirm that a memory-service
+### Prior-outcome strategy comparison
+
+`strategy-pilot.py` compares exhaustive no-memory recipe discovery with a
+retrieved decision based on the recipe experiment in
+`CapitalismGameRoot/RECIPE_EXPERIMENT.md`. The decision is written to a private
+temporary memory database, the daemon is restarted, and the record is retrieved
+before the memory-assisted run. Both paths use fresh game processes and check
+the initial state hash and current recipe catalog. Simulation advances in
+100-tick increments. The memory path verifies the selected outcome against the
+stored evidence at both horizons.
+
+| Horizon | Selected recipe | Net profit | Chairs sold | Beams sold | Final state hash |
+| ---: | --- | ---: | ---: | ---: | --- |
+| 10,000 ticks | Assemble chair (recipe 3) | 79,393 | 1,998 | 1,324 | `c2b82b4536c64627` |
+| 100,000 ticks | Assemble chair (recipe 3) | 811,393 | 19,998 | 13,324 | `32aca4547929ef57` |
+
+At both horizons, exhaustive discovery tried all three chair recipes and chose
+recipe 3. The memory path tried only the recorded winner after checking the
+scenario, recipe catalog, factory, and module. Every 100-tick checkpoint for
+the selected recipe matched between paths. Across both horizons, no-memory
+discovery used 6,624 game commands and 330,000 simulation ticks; memory-assisted
+verification used 2,208 commands and 110,000 ticks. The memory path therefore
+avoided two candidate runs per horizon in this scripted task.
+
+This comparison tests retrieval and verification of prior outcome evidence,
+including its persistence across a daemon restart. It compares a scripted
+exhaustive policy with a scripted remembered choice; it does not measure LLM
+decision quality, transfer to a changed scenario, or whether another task would
+benefit from the same decision. The memory entry and all game processes were
+temporary; the normal memory store and game saves were not used.
+
+1. Repeat the prior-outcome comparison with another decision task and more
+   than one scenario signature.
+2. Run multiple fresh-agent pairs with a fixed prompt and record both action
+   counts and outcomes, including cases where an agent correctly rejects stale
+   memory.
+3. Inspect, correct, and delete a pilot record. Confirm that a memory-service
    outage still allows the game task to continue without memory.
 
 ## Measures

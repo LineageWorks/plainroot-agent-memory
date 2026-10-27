@@ -61,8 +61,11 @@ change its key, but the service does not discover project identity.
 
 ## Next validation
 
-Use controlled game-agent sessions to compare relevant memory retrieval with a
-no-memory baseline. Measure whether a short saved decision or handoff helps an
-agent resume after process restart without carrying stale or misleading state.
-Keep game save/load state independent from this service. Do not make the game a
-hard runtime dependency of the memory daemon.
+The scripted CapitalismGameRoot pilots show persistence across daemon restart,
+handoff continuity, and reduced exhaustive discovery for a prior recipe
+decision. They do not establish improved LLM decision quality. Next, compare
+multiple fresh-agent pairs on more than one decision task and scenario, record
+correct rejection of stale memories, and verify that a memory-service outage
+does not prevent the game task from continuing. Keep game save/load state
+independent from this service. Do not make the game a hard runtime dependency
+of the memory daemon.
