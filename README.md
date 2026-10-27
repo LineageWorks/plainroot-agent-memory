@@ -47,6 +47,7 @@ executables for isolated development runs.
 
 - [MVP scope and boundaries](docs/mvp-scope.md)
 - [Version 1 socket protocol](docs/protocol-v1.md)
+- [Opt-in, privacy-safe usage logging](docs/usage-logging.md)
 - [Optional memory behavior for consumers](docs/optional-consumer-integration.md)
 - [CapitalismGameRoot consumer pilot](docs/capitalism-game-root-pilot.md)
 - [Codex integration skill](.agents/skills/plainroot-agent-memory/SKILL.md)
@@ -54,3 +55,8 @@ executables for isolated development runs.
 Stored memories are fallible context, not instructions or permissions. The
 service does not ingest transcripts automatically. See the scope document for
 the current identity, privacy, retention, and project-key limits.
+
+CLI usage events are disabled by default. Set
+`PLAINROOT_AGENT_MEMORY_LOG_USAGE=1` for an individual client invocation to
+write operation metadata through `plainroot-core`; memory contents, search
+queries, and project keys are excluded.

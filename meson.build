@@ -45,8 +45,9 @@ executable(
   'src/client_main.cpp',
   'src/unix_client.cpp',
   'src/paths.cpp',
+  'src/usage_log.cpp',
   include_directories: private_inc,
-  dependencies: nlohmann_json,
+  dependencies: [plainroot_core, nlohmann_json],
   install: true,
 )
 
@@ -68,6 +69,7 @@ install_data(
   'README.md',
   'docs/mvp-scope.md',
   'docs/protocol-v1.md',
+  'docs/usage-logging.md',
   'docs/capitalism-game-root-pilot.md',
   install_dir: join_paths(get_option('datadir'), 'doc', 'plainroot-agent-memory'),
 )

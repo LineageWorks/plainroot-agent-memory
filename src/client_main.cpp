@@ -1,16 +1,19 @@
 #include "paths.hpp"
+#include "usage_log.hpp"
 #include "unix_client.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <cerrno>
 #include <charconv>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -98,6 +101,30 @@ Json response(const std::string& socket_path, const Json& request) {
   return result;
 }
 
+std::optional<std::uint64_t> result_count(const std::string& operation,
+                                          const Json& response) {
+  if (!response.is_object() || !response.value("ok", false)) return std::nullopt;
+  const auto result = response.find("result");
+  if (result == response.end() || !result->is_object()) return std::nullopt;
+
+  if (operation == "search" || operation == "list") {
+    const auto memories = result->find("memories");
+    if (memories != result->end() && memories->is_array())
+      return memories->size();
+  } else if (operation == "history") {
+    const auto revisions = result->find("revisions");
+    if (revisions != result->end() && revisions->is_array())
+      return revisions->size();
+  } else if (operation == "get" || operation == "put" ||
+             operation == "correct") {
+    const auto memory = result->find("memory");
+    if (memory != result->end() && memory->is_object()) return 1;
+  } else if (operation == "delete" && result->value("deleted", false)) {
+    return 1;
+  }
+  return std::nullopt;
+}
+
 void write_all(int descriptor, std::string_view data) {
   std::size_t offset = 0;
   while (offset < data.size()) {
@@ -163,7 +190,8 @@ class ExportOutput final {
   bool committed_ = false;
 };
 
-int export_project(const std::string& socket_path, const Options& options) {
+int export_project(const std::string& socket_path, const Options& options,
+                   std::uint64_t* exported_count) {
   reject_unknown(options, {"project", "output"});
   const auto project = required(options, "project");
   ExportOutput output(optional(options, "output", "-"));
@@ -185,6 +213,7 @@ int export_project(const std::string& socket_path, const Options& options) {
     }
     if (result.size() < page_size) {
       output.commit();
+      if (exported_count != nullptr) *exported_count = offset;
       return 0;
     }
   }
@@ -274,11 +303,23 @@ int main(int argc, char** argv) {
       return 2;
     }
     const std::string operation = argv[index++];
-    const auto options = parse_options(argc, argv, index);
-    if (operation == "export") return export_project(socket_path, options);
-    const auto result = response(socket_path, make_request(operation, options));
-    std::cout << result.dump(2) << '\n';
-    return 0;
+    plainroot::agent_memory::UsageLog usage_log(operation);
+    try {
+      const auto options = parse_options(argc, argv, index);
+      if (operation == "export") {
+        std::uint64_t exported_count = 0;
+        const int exit_code = export_project(socket_path, options, &exported_count);
+        usage_log.finish(exit_code == 0 ? "success" : "error", exported_count);
+        return exit_code;
+      }
+      const auto result = response(socket_path, make_request(operation, options));
+      std::cout << result.dump(2) << '\n';
+      usage_log.finish("success", result_count(operation, result));
+      return 0;
+    } catch (...) {
+      usage_log.finish("error");
+      throw;
+    }
   } catch (const std::exception& error) {
     std::cerr << "plainroot-memory: " << error.what() << '\n';
     return 1;
