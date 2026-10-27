@@ -197,6 +197,20 @@ task pair in the default scenario. Along with the competition task, the pilot
 now covers two scenario configurations and four distinct decisions, but does
 not establish general agent-quality gains.
 
+### Scripted controlled-pilot reproduction
+
+On 2026-10-27, `controlled-pilot.py` was rerun with its default 10,000-tick
+horizon and 100-tick checkpoints. The no-memory and memory-assisted runs again
+started at `93cf5dc4d2211844` and ended at `afa118fd8efaa206`, with net profit
+`99373`, 3322 units sold, and matching results at all 100 checkpoints. The
+baseline used 204 game commands and two discovery queries; the memory run used
+203 commands and one verification query.
+
+This reproduction uses fresh game processes and a temporary memory database,
+but the policy is scripted. It checks repeatability of the pilot and memory
+handoff path; it is not an additional fresh-LLM-agent pair and does not add
+evidence about general decision quality.
+
 ### Service outage and CLI lifecycle pilot
 
 The resilience workflow is implemented by `outage-pilot.py` and run with

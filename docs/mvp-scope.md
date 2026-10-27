@@ -68,6 +68,11 @@ confirmed rejection of stale scenario data. These deterministic trials do not
 establish general LLM decision quality; they also exposed the need to validate
 the exact state hash and per-company metrics before saving a result.
 
+A 2026-10-27 reproduction of the scripted 10,000-tick chair-price pilot
+matched its previously recorded initial and final hashes, company metrics, and
+all 100 checkpoints. This confirms repeatability of that fixed policy and its
+handoff verification path; it is not a fresh-LLM-agent comparison.
+
 The 2026-10-27 resilience pilot stopped the isolated memory daemon and verified
 that the consumer advanced to its next checkpoint without memory. After a
 daemon restart, the saved handoff was retrieved and validated against the live
