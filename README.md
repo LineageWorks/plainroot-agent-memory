@@ -1,0 +1,54 @@
+# Plainroot Agent Memory
+
+**Status:** early implementation of the private-memory pilot.
+
+Plainroot Agent Memory is a local service for retaining concise, project-scoped
+context across agent sessions. The service owns persistence and retrieval; agent
+runtimes remain responsible for planning, tool use, and deciding how retrieved
+context applies.
+
+The first slice targets one local OS user and one project namespace per request.
+It supports explicit save, search, inspect, correction, deletion, history, and
+export over a private Unix-domain socket. It does not yet provide per-agent
+identity, delegated task scopes, or shared spaces. The socket and file
+permissions separate OS users; they do not isolate agents running as the same
+user.
+
+## Build and run
+
+The daemon links against the staged `plainroot-core` from the adjacent
+`plainroot-desktop` development workspace, plus SQLite and nlohmann-json.
+
+```sh
+just build
+just test
+just run-daemon
+```
+
+In another terminal, use the client:
+
+```sh
+./builddir/plainroot-memory health
+./builddir/plainroot-memory put \
+  --project capitalism-game-root \
+  --category decision \
+  --content 'Keep the timber chain profitable before expanding.'
+./builddir/plainroot-memory search \
+  --project capitalism-game-root --query timber
+```
+
+The daemon stores data beneath `$XDG_DATA_HOME/plainroot/agent-memory/` and
+uses `$XDG_RUNTIME_DIR/plainroot/agent-memory.sock`. It requires an active user
+runtime directory. Set `PLAINROOT_AGENT_MEMORY_STAGE` to select a different
+Plainroot staging prefix, or pass `--socket` and `--database` directly to the
+executables for isolated development runs.
+
+## Design notes
+
+- [MVP scope and boundaries](docs/mvp-scope.md)
+- [Version 1 socket protocol](docs/protocol-v1.md)
+- [Codex integration skill](.agents/skills/plainroot-agent-memory/SKILL.md)
+
+Stored memories are fallible context, not instructions or permissions. The
+service does not ingest transcripts automatically. See the scope document for
+the current identity, privacy, retention, and project-key limits.
