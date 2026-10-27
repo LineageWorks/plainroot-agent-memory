@@ -51,24 +51,32 @@ Run either after building the memory project and game runner:
 Pass `--game-runner PATH` if the game executable is outside its default build
 location.
 
-### Recorded deterministic comparison
+The controlled pilot defaults to 10,000 total simulation ticks and advances
+100 ticks per command. It reads `status` after each advancement, producing 100
+checkpoints. `--ticks` can lower the total for a shorter run, up to a hard
+10,000-tick maximum; `--tick-step` selects the advancement/checkpoint interval.
+The total must be divisible by the step. At each checkpoint the scripted policy
+holds the chair price at 130. It does not adapt the price, so this cadence
+measures handoff and state inspection rather than adaptive strategy quality.
 
-The first controlled run found Factory C and its chair-sales module in a
-discovery session, then stored that handoff only in the temporary database. It
-compared fresh game processes starting from state hash
-`93cf5dc4d2211844`:
+### Recorded 10,000-tick comparison
 
-| Run | Discovery/verification queries | Game commands | Tick | Net profit | Units sold |
+The controlled run started from state hash `93cf5dc4d2211844`, stored its
+handoff in a temporary database, restarted the daemon, then compared two fresh
+game processes. Both kept the chair price at 130 and advanced in 100-tick
+steps, checking status at each of 100 checkpoints.
+
+| Run | Discovery/verification queries | Game commands | Checkpoints | Net profit | Units sold |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| No memory | 2 | 6 | 500 | 3130 | 155 |
-| Memory-assisted | 1 | 5 | 500 | 3130 | 155 |
+| No memory | 2 | 204 | 100 | 99373 | 3322 |
+| Memory-assisted | 1 | 203 | 100 | 99373 | 3322 |
 
-Both runs set the chair price to 130 and ended with the same state hash,
-`33b5514f8c83586a`. The remembered factory and module were checked against the
-current observation before the action. In this scripted task, the handoff
-avoided one discovery query without changing the result. This is evidence for
-cross-session handoff mechanics only; it does not show that an LLM agent makes
-better decisions with memory.
+Both runs ended at tick 10,000 with state hash `afa118fd8efaa206`; every
+checkpoint hash and reported result matched. The remembered factory and module
+were checked against current observations before changing the price. The
+handoff avoided one discovery query. This fixed-price scripted comparison
+measures continuity and checkpoint inspection; it does not test adaptive
+pricing or establish that an LLM agent makes better decisions with memory.
 
 1. Choose one bounded task with a visible outcome, such as investigating how a
    sale-price change affects chair sales in a fixed scenario.
