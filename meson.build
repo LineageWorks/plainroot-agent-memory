@@ -68,6 +68,7 @@ install_data(
   'README.md',
   'docs/mvp-scope.md',
   'docs/protocol-v1.md',
+  'docs/capitalism-game-root-pilot.md',
   install_dir: join_paths(get_option('datadir'), 'doc', 'plainroot-agent-memory'),
 )
 install_data(
