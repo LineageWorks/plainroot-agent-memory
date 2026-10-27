@@ -7,6 +7,9 @@ description: Recall and maintain concise, project-scoped Plainroot Agent Memory 
 
 Use this skill only when the `plainroot-memory` client is available and its
 daemon is already running. Do not start or stop the daemon automatically.
+This is an agent-side workflow; do not add memory calls or dependencies to a
+consumer application. `plainroot-editor` remains a text editor and does not
+use the memory service.
 
 ## Scope
 

@@ -8,7 +8,9 @@ slug syntax but does not enforce a shared taxonomy.
 
 A project key identifies a logical product or consumer workflow. It is required
 on every record operation and partitions results, but it is not an access
-control boundary between processes running as the same OS user.
+control boundary between processes running as the same OS user. Choosing a key
+is an agent-side organization decision; it does not make the target application
+a memory client or add a runtime dependency.
 
 Use a stable lowercase ASCII kebab-case slug of up to 80 bytes, preferably the
 product or project name, for example `plainroot-desktop`,
@@ -17,12 +19,13 @@ checkout path, Git remote, branch, agent name, or task title. Moving a checkout
 or renaming a repository does not require changing the key; preserve existing
 keys unless an explicit migration is planned.
 
-Use one key across sessions and branches for the same project. Keep an
-application under its integrated workspace's key while it remains part of that
-workspace. For example, use `plainroot-desktop` for `plainroot-editor` work
-while the editor remains integrated there. Give a consumer its own key when it
-has an independent project lifecycle and body of decisions, as with
-`capitalism-game-root`. Do not create a new key for each feature or task.
+Use one key across sessions and branches for the same project. Use
+`plainroot-desktop` for agent work on the desktop workspace, including its
+editor source. This does not integrate Agent Memory into `plainroot-editor`:
+the editor remains a text editor and does not call or depend on the memory
+service. Give a separate consumer its own key when it has an independent
+project lifecycle and body of decisions, as with `capitalism-game-root`. Do not
+create a new key for each feature or task.
 
 ## Common categories
 
