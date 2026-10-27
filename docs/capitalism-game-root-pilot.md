@@ -78,6 +78,30 @@ handoff avoided one discovery query. This fixed-price scripted comparison
 measures continuity and checkpoint inspection; it does not test adaptive
 pricing or establish that an LLM agent makes better decisions with memory.
 
+### Fresh-agent handoff comparison
+
+Two isolated GPT-6 Luna agent contexts then ran the same task. The temporary
+handoff was retrieved with `plainroot-memory get` after restarting the daemon;
+the no-memory agent received no handoff. GPT-5 Luna was not available in the
+delegation environment. The daemon was stopped and the temporary database was
+deleted after the comparison.
+
+Both agents started from hash `93cf5dc4d2211844`, set the price to 130, advanced
+in 100-tick steps, and checked status after each step. Both reached tick 10,000
+with final hash `afa118fd8efaa206`, net profit `99373`, and 3322 units sold.
+The memory-assisted agent verified the remembered factory, module, and price
+with one `factory 3` query. It reported 203 game commands. The no-memory agent
+reported 208, including `/help`, `factories`, `recipes`, and two extra final
+verification queries. Its detailed metrics were recorded at six sample
+checkpoints, though it checked the expected tick after all 100 advances. The
+full scripted comparison above checks all checkpoint hashes and metrics.
+
+This single paired run suggests that the handoff was accurate and reduced
+repeated discovery for this task. It is preliminary evidence: the agents used a
+fixed price policy, and the command-count difference also reflects extra
+exploration by the no-memory agent. It does not establish a general improvement
+in agent decision quality.
+
 1. Choose one bounded task with a visible outcome, such as investigating how a
    sale-price change affects chair sales in a fixed scenario.
 2. Record the scenario, initial observations, task prompt, policy, action trace,
