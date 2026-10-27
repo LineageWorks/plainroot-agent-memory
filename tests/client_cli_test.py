@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -9,6 +10,19 @@ import time
 
 
 daemon, client = sys.argv[1:3]
+
+
+template_env = os.environ.copy()
+template_env.pop("XDG_RUNTIME_DIR", None)
+template = subprocess.run(
+    [client, "handoff-template"],
+    check=False,
+    capture_output=True,
+    text=True,
+    env=template_env,
+)
+if template.returncode != 0 or "Next action (one exact step" not in template.stdout:
+    raise RuntimeError("handoff-template should work without a daemon or runtime directory")
 
 
 def run_client(socket_path, *arguments):

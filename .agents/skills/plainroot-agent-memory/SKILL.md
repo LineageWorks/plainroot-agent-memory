@@ -35,6 +35,7 @@ latest record and resolve the difference before retrying.
 Useful commands:
 
 ```sh
+plainroot-memory handoff-template
 plainroot-memory search --project capitalism-game-root --query "task terms"
 plainroot-memory search --project capitalism-game-root --query "task terms" \
   --category handoff --source-kind project-file --compact

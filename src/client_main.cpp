@@ -1,5 +1,6 @@
 #include "paths.hpp"
 #include "client_output.hpp"
+#include "handoff_template.hpp"
 #include "usage_log.hpp"
 #include "unix_client.hpp"
 
@@ -31,6 +32,7 @@ void usage(const char* executable) {
   std::cout << "Usage: " << executable << " [--socket PATH] OPERATION [OPTIONS]\n"
             << "Operations:\n"
             << "  health\n"
+            << "  handoff-template (offline, read-only)\n"
             << "  put --project KEY --content TEXT [--category SLUG] [--source-kind KIND] [--source-ref REF] [--expires-at UTC]\n"
             << "  search --project KEY --query TEXT [--limit N] [--category SLUG] [--source-kind KIND] [--compact]\n"
             << "  list --project KEY [--limit N] [--offset N] [--category SLUG] [--source-kind KIND] [--compact]\n"
@@ -314,13 +316,19 @@ int main(int argc, char** argv) {
       socket_path = argv[index + 1];
       index += 2;
     }
-    if (socket_path.empty())
-      socket_path = plainroot::agent_memory::default_socket_path();
     if (index >= argc) {
       usage(argv[0]);
       return 2;
     }
     const std::string operation = argv[index++];
+    if (operation == "handoff-template") {
+      const auto options = parse_options(argc, argv, index);
+      reject_unknown(options, {});
+      std::cout << plainroot::agent_memory::handoff_template();
+      return 0;
+    }
+    if (socket_path.empty())
+      socket_path = plainroot::agent_memory::default_socket_path();
     plainroot::agent_memory::UsageLog usage_log(operation);
     try {
       const auto options = parse_options(argc, argv, index);

@@ -40,6 +40,7 @@ In another terminal, use the client:
   --category finding --source-kind project-file --compact
 ./builddir/plainroot-memory list \
   --project capitalism-game-root --category decision --compact
+./builddir/plainroot-memory handoff-template
 ```
 
 `list` and `search` accept exact `--category` and `--source-kind` filters.
@@ -48,6 +49,10 @@ revision, source kind, and up to 120 Unicode codepoints of content (with an
 ellipsis when truncated). Compact search rows also include `matched_in` fields
 (`content`, `category`, or `source_ref`). An empty result is `[]`. The default
 output remains the complete formatted protocol response.
+
+`handoff-template` prints a read-only scaffold for a resumable handoff. It
+works without the daemon and does not create or update a memory; use `put`
+explicitly after filling and verifying the template.
 
 The daemon stores data beneath `$XDG_DATA_HOME/plainroot/agent-memory/` and
 uses `$XDG_RUNTIME_DIR/plainroot/agent-memory.sock`. It requires an active user

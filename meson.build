@@ -45,6 +45,7 @@ client = executable(
   'plainroot-memory',
   'src/client_main.cpp',
   'src/client_output.cpp',
+  'src/handoff_template.cpp',
   'src/unix_client.cpp',
   'src/paths.cpp',
   'src/usage_log.cpp',
@@ -110,6 +111,14 @@ client_output_test = executable(
   dependencies: nlohmann_json,
 )
 test('compact memory client output', client_output_test)
+
+handoff_template_test = executable(
+  'plainroot-agent-memory-handoff-template-test',
+  'tests/handoff_template_test.cpp',
+  'src/handoff_template.cpp',
+  include_directories: private_inc,
+)
+test('memory handoff template fields', handoff_template_test)
 
 test(
   'memory CLI compact filters',
