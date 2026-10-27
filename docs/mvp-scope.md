@@ -61,11 +61,12 @@ change its key, but the service does not discover project identity.
 
 ## Next validation
 
-The scripted CapitalismGameRoot pilots show persistence across daemon restart,
-handoff continuity, and reduced exhaustive discovery for a prior recipe
-decision. They do not establish improved LLM decision quality. Next, compare
-multiple fresh-agent pairs on more than one decision task and scenario, record
-correct rejection of stale memories, and verify that a memory-service outage
-does not prevent the game task from continuing. Keep game save/load state
-independent from this service. Do not make the game a hard runtime dependency
-of the memory daemon.
+The CapitalismGameRoot pilots now cover four decisions across the default and
+recipe-competition scenarios. A fresh-agent comparison showed that a verified
+prior outcome can reduce a three-candidate search to one run, and another
+confirmed rejection of stale scenario data. These deterministic trials do not
+establish general LLM decision quality; they also exposed the need to validate
+the exact state hash and per-company metrics before saving a result. Next,
+repeat fresh-agent pairs and confirm a memory-service outage does not prevent a
+consumer task from continuing. Keep game save/load state independent from this
+service. Do not make the game a hard runtime dependency of the memory daemon.

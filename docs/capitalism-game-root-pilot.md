@@ -168,13 +168,40 @@ pilot. This is useful evidence that scenario and metric checks caught bad
 memory, but the corrected memory run and baseline are one agent pair, not a
 multi-task quality study.
 
-1. Repeat the comparison on a third task in a different scenario, with a
-   corrected prior result available before either agent begins.
-2. Run additional fresh-agent pairs with fixed prompts and record action
-   counts and outcomes, including stale-memory rejection and a memory-service
-   outage.
-3. Inspect, correct, and delete a pilot record. Confirm that a memory-service
-   outage still allows the game task to continue without memory.
+### Early-victory fresh-agent comparison
+
+A separate early-victory task used the default three-factory scenario, distinct
+from the competition scenario above. The task was to set Factory A's wholesale
+beam price to 700, 800, or 900 and reach the $1,000,000 net-profit victory
+threshold in the fewest ticks, with a 10,000-tick limit. Before either agent
+started, we stored the measured outcomes as a project-scoped decision, restarted
+the temporary daemon, and retrieved the record. The two fresh GPT-6 Luna
+agents then received the same task; the baseline received no memory.
+
+| Beam price | Outcome | Terminal tick | Net profit | Company units sold | Final state hash |
+| ---: | --- | ---: | ---: | ---: | --- |
+| 700 | In progress at limit | 10,000 | 965,773 | 3,321 | `4e00179aed67186b` |
+| 800 | Won | 9,110 | 1,000,005 | 3,025 | `8ee65309354560e7` |
+| 900 | Won | 8,402 | 1,000,033 | 2,752 | `835ebb5df24add5b` |
+
+Both fresh runs started at tick 0/hash `93cf5dc4d2211844`; Factory A's module 7
+was the B2B `Wholesale beams` outlet, initially priced at 30. The no-memory
+agent tested all three choices. The memory agent verified the recorded start
+state and outcome policy, tested only price 900, and reached the same tick,
+profit, unit count, and final hash. It advanced in 100-tick requests and checked
+status after each; the victory condition stopped advancement at tick 8,402.
+
+The baseline used 563 game commands across its three runs; the memory run used
+171 commands, including the final partial advance. This is one deterministic
+task pair in the default scenario. Along with the competition task, the pilot
+now covers two scenario configurations and four distinct decisions, but does
+not establish general agent-quality gains.
+
+1. Run a fresh-agent pair while deliberately making the memory service
+   unavailable, and confirm the consumer completes or falls back cleanly.
+2. Repeat a decision task with multiple fresh-agent pairs and fixed prompts to
+   see whether these command savings recur.
+3. Exercise inspect, correction, and deletion in another consumer workflow.
 
 ## Measures
 
