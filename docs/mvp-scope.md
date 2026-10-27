@@ -19,6 +19,9 @@ belong in that consumer only when separately requested.
   Plainroot XDG data directory.
 - Every record belongs to an explicit project key. Keys are stable slugs chosen
   by the caller, rather than being inferred from a checkout path or Git remote.
+- Recommended key and category naming conventions are documented in
+  [project-conventions.md](project-conventions.md); these conventions do not
+  change the protocol's caller-defined category values.
 - A record has a category, concise content, provenance kind/reference,
   timestamps, optional expiry, and a monotonically increasing revision.
 - Supported operations are health, create, substring search, list, get,

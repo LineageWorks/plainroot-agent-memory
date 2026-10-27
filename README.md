@@ -64,6 +64,7 @@ executables for isolated development runs.
 
 - [MVP scope and boundaries](docs/mvp-scope.md)
 - [Version 1 socket protocol](docs/protocol-v1.md)
+- [Project keys and memory categories](docs/project-conventions.md)
 - [Opt-in, privacy-safe usage logging](docs/usage-logging.md)
 - [Optional memory behavior for consumers](docs/optional-consumer-integration.md)
 - [CapitalismGameRoot consumer pilot](docs/capitalism-game-root-pilot.md)

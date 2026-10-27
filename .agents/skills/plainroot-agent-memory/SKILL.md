@@ -11,8 +11,10 @@ daemon is already running. Do not start or stop the daemon automatically.
 ## Scope
 
 Use one explicit project key for the active project. Prefer a stable slug based
-on the project name, such as `capitalism-game-root`. Do not search other
-projects or user-wide data unless the user asks.
+on the logical project, such as `capitalism-game-root`; do not derive it from a
+checkout path, branch, agent, or task. Follow
+`docs/project-conventions.md` for integrated-workspace keys and category names.
+Do not search other projects or user-wide data unless the user asks.
 
 At the start of a relevant task, use a few task terms to search the active
 project. Read matching records and their provenance, then verify important or
