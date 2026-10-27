@@ -16,5 +16,8 @@ run-daemon:
 run-client *args:
     ./scripts/run.sh ./builddir/plainroot-memory {{args}}
 
+pilot-resilience:
+    ./scripts/run.sh python3 examples/capitalism-game-root/outage-pilot.py
+
 clean:
     meson compile -C builddir --clean

@@ -59,14 +59,30 @@ change its key, but the service does not discover project identity.
   what records are useful.
 - If the service is unavailable, the consumer continues without memory.
 
-## Next validation
+## Validation status
 
-The CapitalismGameRoot pilots now cover four decisions across the default and
+The CapitalismGameRoot pilots cover four decisions across the default and
 recipe-competition scenarios. A fresh-agent comparison showed that a verified
 prior outcome can reduce a three-candidate search to one run, and another
 confirmed rejection of stale scenario data. These deterministic trials do not
 establish general LLM decision quality; they also exposed the need to validate
-the exact state hash and per-company metrics before saving a result. Next,
-repeat fresh-agent pairs and confirm a memory-service outage does not prevent a
-consumer task from continuing. Keep game save/load state independent from this
-service. Do not make the game a hard runtime dependency of the memory daemon.
+the exact state hash and per-company metrics before saving a result.
+
+The 2026-10-27 resilience pilot stopped the isolated memory daemon and verified
+that the consumer advanced to its next checkpoint without memory. After a
+daemon restart, the saved handoff was retrieved and validated against the live
+scenario; the resumed result matched the fallback result. The same run
+exercised provenance, correction, history, stale-revision conflict, export,
+deletion, and project-scoped search/export using the CLI. All records were in
+a temporary database. This validates the CLI lifecycle and current consumer
+fallback pattern, not an independent second application integration.
+
+## Next validation
+
+1. Repeat fresh-context baseline and memory-assisted pairs with fixed tasks and
+   prompts; record correctness, stale-memory behavior, and repeated work
+   avoided separately.
+2. Validate the same lifecycle and fallback contract in a second independent
+   consumer application before treating it as a multi-consumer contract.
+3. Preserve game save/load independence and keep the game out of the memory
+   daemon runtime dependency graph.

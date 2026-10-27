@@ -41,6 +41,24 @@ def run_client(client: Path, socket_path: Path, *arguments: str) -> dict:
     return response
 
 
+def optional_search(client: Path, socket_path: Path, project: str,
+                    query: str) -> tuple[list[dict] | None, str | None]:
+    """Return no memories when an optional service read cannot complete."""
+    try:
+        response = run_client(
+            client, socket_path, "search", "--project", project,
+            "--query", query,
+        )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired,
+            json.JSONDecodeError) as error:
+        return None, str(error)
+
+    memories = response.get("result", {}).get("memories")
+    if not isinstance(memories, list):
+        return None, "memory service returned an invalid search result"
+    return memories, None
+
+
 def start_daemon(daemon: Path, client: Path, socket_path: Path,
                  database_path: Path, log_path: Path) -> subprocess.Popen:
     with log_path.open("a", encoding="utf-8") as log:
@@ -54,7 +72,9 @@ def start_daemon(daemon: Path, client: Path, socket_path: Path,
         )
     for _ in range(50):
         if process.poll() is not None:
-            raise RuntimeError(f"memory daemon exited; see {log_path}")
+            details = log_path.read_text(encoding="utf-8").strip()
+            suffix = f": {details}" if details else ""
+            raise RuntimeError(f"memory daemon exited{suffix}")
         try:
             run_client(client, socket_path, "health")
             return process

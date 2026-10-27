@@ -47,6 +47,7 @@ executables for isolated development runs.
 
 - [MVP scope and boundaries](docs/mvp-scope.md)
 - [Version 1 socket protocol](docs/protocol-v1.md)
+- [Optional memory behavior for consumers](docs/optional-consumer-integration.md)
 - [CapitalismGameRoot consumer pilot](docs/capitalism-game-root-pilot.md)
 - [Codex integration skill](.agents/skills/plainroot-agent-memory/SKILL.md)
 

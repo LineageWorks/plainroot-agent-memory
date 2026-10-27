@@ -197,11 +197,29 @@ task pair in the default scenario. Along with the competition task, the pilot
 now covers two scenario configurations and four distinct decisions, but does
 not establish general agent-quality gains.
 
-1. Run a fresh-agent pair while deliberately making the memory service
-   unavailable, and confirm the consumer completes or falls back cleanly.
-2. Repeat a decision task with multiple fresh-agent pairs and fixed prompts to
-   see whether these command savings recur.
-3. Exercise inspect, correction, and deletion in another consumer workflow.
+### Service outage and CLI lifecycle pilot
+
+The resilience workflow is implemented by `outage-pilot.py` and run with
+`just pilot-resilience`. It uses a private temporary database and socket. On
+2026-10-27 it stopped the daemon after saving a temporary handoff, observed the
+expected failed lookup, and advanced a fresh game process to tick 100 without
+memory. After restarting the daemon, it retrieved the handoff, checked the
+initial state hash, and reproduced the same checkpoint and final hash.
+
+The same run used the CLI to verify provenance on retrieval, revision history,
+correction, stale-revision rejection, export limited to one project, and
+deletion. A second project could retrieve its own matching probe without the
+first project seeing it. The run used only temporary records. This validates
+the service and CLI fallback path; it does not yet validate a second independent
+application integration or agent decision quality.
+
+### Remaining validation
+
+1. Repeat a decision task with multiple fresh-agent pairs and fixed prompts to
+   see whether the savings recur and whether correctness remains stable.
+2. Exercise the lifecycle and fallback contract in a second independent
+   consumer application. The CLI pilot above does not establish that broader
+   integration contract.
 
 ## Measures
 
