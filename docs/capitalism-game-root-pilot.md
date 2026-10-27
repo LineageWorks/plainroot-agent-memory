@@ -136,11 +136,43 @@ decision quality, transfer to a changed scenario, or whether another task would
 benefit from the same decision. The memory entry and all game processes were
 temporary; the normal memory store and game saves were not used.
 
-1. Repeat the prior-outcome comparison with another decision task and more
-   than one scenario signature.
-2. Run multiple fresh-agent pairs with a fixed prompt and record both action
-   counts and outcomes, including cases where an agent correctly rejects stale
-   memory.
+### Competition-pricing fresh-agent comparison
+
+Two fresh GPT-6 Luna agents compared price choices in the game's separate
+`recipe-competition` scenario. GPT-5 Luna was unavailable in the delegation
+environment. The task was to maximize Standard Furniture's net profit after
+10,000 ticks by setting its chair price to 100, 120, or 140. Each run started
+from a fresh process at hash `bf41f0b0e2941279`; the agents advanced in 100-tick
+steps and queried status after every step.
+
+| Price | Standard Furniture net profit | Company units sold | Final state hash |
+| ---: | ---: | ---: | --- |
+| 100 | 83,160 | 3,998 | `3ff009f6920aadac` |
+| 120 | 140,108 | 3,444 | `694dfd6023e91384` |
+| 140 | 25,583 | 442 | `12f42fbef775b906` |
+
+The no-memory agent ran all three candidates. The memory-assisted agent
+rejected a deliberately stale record because its scenario hash did not match,
+then accepted a record whose scenario, company, outlet, horizon, and candidate
+prices matched its live observations. It ran only price 120 and reproduced the
+stored profit, company units sold, and final hash. Both agents selected 120;
+the saved decision reduced the search from three candidate runs to one.
+
+The first memory fixture was itself inaccurate: it recorded the hash after the
+price change as the initial hash and used market-wide chair sales in place of
+the company's units sold. The first fresh memory agent rejected it and fell
+back to exhaustive discovery. We corrected the temporary record from the
+independent baseline results, restarted the daemon, and repeated the memory run
+in a new agent context. The fixture and all records were removed after the
+pilot. This is useful evidence that scenario and metric checks caught bad
+memory, but the corrected memory run and baseline are one agent pair, not a
+multi-task quality study.
+
+1. Repeat the comparison on a third task in a different scenario, with a
+   corrected prior result available before either agent begins.
+2. Run additional fresh-agent pairs with fixed prompts and record action
+   counts and outcomes, including stale-memory rejection and a memory-service
+   outage.
 3. Inspect, correct, and delete a pilot record. Confirm that a memory-service
    outage still allows the game task to continue without memory.
 
