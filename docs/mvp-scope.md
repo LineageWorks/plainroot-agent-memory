@@ -90,7 +90,14 @@ fallback pattern, not an independent second application integration.
 1. Repeat fresh-context baseline and memory-assisted pairs with fixed tasks and
    prompts; record correctness, stale-memory behavior, and repeated work
    avoided separately.
-2. Validate the same lifecycle and fallback contract in a second independent
-   consumer application before treating it as a multi-consumer contract.
-3. Preserve game save/load independence and keep the game out of the memory
+2. Make the canonical Codex skill/client independently usable outside the
+   Agentic IDE; verify standalone Codex can use the service without an IDE
+   process or IDE-owned state.
+3. Later validate the IDE's separate optional memory adapter against the same
+   service-owned records, including disabled and unavailable fallbacks. Keep
+   this distinct from the standalone Codex workflow.
+4. Before claiming per-agent or cross-application isolation, add authenticated
+   identity and service-enforced scope grants; project keys alone are not
+   authorization.
+5. Preserve game save/load independence and keep the game out of the memory
    daemon runtime dependency graph.

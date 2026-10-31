@@ -7,6 +7,12 @@ context across agent sessions. The service owns persistence and retrieval; agent
 runtimes remain responsible for planning, tool use, and deciding how retrieved
 context applies.
 
+Codex can use the service through the shared skill and CLI without the Plainroot
+Agentic IDE, provided those client components and the service are available.
+The IDE is a planned, optional consumer that will use a separate adapter to the
+same service and records; the daemon does not launch or depend on Codex or the
+IDE.
+
 The first slice targets one local OS user and one project namespace per request.
 It supports explicit save, search, inspect, correction, deletion, history, and
 export over a private Unix-domain socket. It does not yet provide per-agent

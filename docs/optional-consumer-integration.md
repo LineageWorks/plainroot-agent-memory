@@ -3,6 +3,44 @@
 Memory is supporting context. A consumer task must remain usable when the
 daemon is stopped, restarting, or unreachable.
 
+## Independent access paths
+
+The service does not run Codex or own agent sessions. It is a separate local
+service with consumer-neutral records and a versioned local protocol.
+
+- **Standalone Codex:** use the shared Agent Memory skill with the
+  `plainroot-memory` CLI. With the skill available to Codex and the client and
+  service reachable, this workflow works in any supported project without
+  `plainroot-ide`. The desktop `just memory` recipe is only a convenience
+  wrapper for the desktop checkout.
+- **Agentic IDE:** expose Memory through a separate, optional IDE tool adapter.
+  The adapter uses the same client/service and database as standalone Codex;
+  it does not copy records into IDE conversation history or make Memory part of
+  the provider adapter.
+- **Other agent runtimes:** provide their own thin client or adapter to the
+  same protocol. A thin MCP bridge is a possible future adapter if more than
+  one MCP-capable consumer benefits from it; it should reuse the service's
+  existing operations and storage.
+
+Keep the CLI, skill, and service usable independently from the IDE. Do not add
+an IDE dependency to the memory daemon or make the service invoke Codex. Codex
+app-server integration belongs to the IDE's provider adapter, while memory
+operations belong to a separate consumer adapter.
+
+The canonical Codex skill source is
+`.agents/skills/plainroot-agent-memory/SKILL.md` in this repository. Standalone
+use requires the skill to be available to Codex, the `plainroot-memory` client
+to be reachable, and the local service to be running. Release packaging must
+document how to provide those pieces outside the desktop checkout; the desktop
+`just memory` recipe is not a runtime requirement.
+
+Project keys select records but are not access-control grants between
+processes running as the same OS user. The current single-user service does not
+authenticate distinct agents or IDE clients. Consumer-side workspace scoping is
+useful for tool presentation but cannot substitute for service-enforced
+identity and scope grants; do not claim per-agent or cross-application
+isolation until those service controls exist.
+
 ## Read behavior
 
 - Use the consumer project key on every request.
