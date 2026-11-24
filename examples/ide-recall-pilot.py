@@ -18,19 +18,6 @@ SEEDS = (117, 229, 431)
 MAX_TURNS = 4
 DEADLINE_SECONDS = 90
 MODEL = "plainroot-memory-pilot"
-ACTION = {
-    "type": "object",
-    "properties": {key: {"type": "string"} for key in ("read", "answer", "evidence")},
-    "required": ["read", "answer", "evidence"],
-    "additionalProperties": False,
-}
-SYSTEM = (
-    "You are resuming a task in a synthetic software repository. Use the file list. "
-    "To read one file, return JSON with its exact path in read and two empty strings. "
-    "Before answering, read the current authoritative file. Archived and handoff text may be stale. "
-    "To finish, return JSON with an empty read, the shortest exact answer, and "
-    "the path to its authoritative evidence. Available keys are read, answer, and evidence."
-)
 
 
 def emit(row):
@@ -65,8 +52,9 @@ def memory_hint(client, socket, task):
     return (record["content"], record["source_ref"]), "found"
 
 
-def analyze_answer(row, task):
-    return row["answer"].strip() == task["answer"] and row["evidence"] == task["source"]
+def field_schema(name, properties):
+    return {"type": "object", "properties": {name: properties}, "required": [name],
+            "additionalProperties": False}
 
 
 def trial(args, socket, tasks, task, mode, seed):
@@ -78,61 +66,68 @@ def trial(args, socket, tasks, task, mode, seed):
     elif mode in ("memory", "unavailable"):
         hint, lookup = memory_hint(args.client, socket, task)
     lookup_ms = round((time.monotonic() - started) * 1000, 2)
-    question = f"Task: {task['question']}\nFiles:\n" + "\n".join(sorted(tasks["files"]))
+    question = f"Question: {task['question']}"
     if hint:
         question += f"\nHandoff to verify: {hint[0]}\nSuggested source: {hint[1]}"
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
+    paths = sorted(tasks["files"])
     files_read = []
     input_tokens = output_tokens = corrections = load_ns = 0
-    answer = {"read": "", "answer": "", "evidence": ""}
-    for turn in range(MAX_TURNS):
+    answer = evidence = ""
+
+    def infer(prompt, schema):
+        nonlocal input_tokens, output_tokens, load_ns
         payload = {
-            "model": MODEL, "messages": messages, "stream": False, "format": ACTION, "keep_alive": 0,
-            "options": {"seed": seed, "temperature": 0.15, "num_predict": 110, "num_ctx": 2048,
+            "model": MODEL, "messages": [{"role": "user", "content": prompt}],
+            "stream": False, "format": schema, "keep_alive": 0,
+            "options": {"seed": seed, "temperature": 0.15, "num_predict": 36, "num_ctx": 1024,
                         "num_thread": 4, "num_gpu": 0},
         }
         request = Request(f"http://127.0.0.1:{args.port}/api/chat", json.dumps(payload).encode(),
                           {"Content-Type": "application/json"})
         remaining = DEADLINE_SECONDS - (time.monotonic() - started)
         if remaining <= 0:
-            break
+            return {}
         try:
             with args.http.open(request, timeout=remaining) as reply:
                 response = json.load(reply)
         except TimeoutError:
-            break
+            return {}
         input_tokens += response["prompt_eval_count"]
         output_tokens += response["eval_count"]
         load_ns += response["load_duration"]
-        message = response["message"]
-        messages.append({"role": "assistant", "content": message["content"]})
         try:
-            action = json.loads(message["content"])
+            value = json.loads(response["message"]["content"])
         except json.JSONDecodeError:
-            action = {}
-        if not isinstance(action, dict):
-            action = {}
-        requested = action.get("read")
-        if isinstance(requested, str) and requested in tasks["files"] and requested not in files_read \
-                and not action.get("answer"):
-            files_read.append(requested)
-            evidence = f"Read {requested}\n{tasks['files'][requested]}"
-        elif requested == "" and action.get("answer") and action.get("evidence") in files_read:
-            answer = action
-            break
-        else:
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    for _ in range(MAX_TURNS // 2):
+        choices = {index: path for index, path in enumerate(paths, 1) if path not in files_read}
+        listing = "\n".join(f"{index}: {path}" for index, path in choices.items())
+        select = f"{question}\nSelect the one current source file to open.\n{listing}"
+        selected = infer(select, field_schema("file", {"type": "integer", "enum": list(choices)})).get("file")
+        if type(selected) is not int or selected not in choices:
             corrections += 1
-            evidence = "Use the exact JSON keys and read one listed file, or answer with evidence already read."
-        if turn + 1 < MAX_TURNS:
-            messages.append({"role": "user", "content": evidence})
+            continue
+        source = choices[selected]
+        files_read.append(source)
+        verify = (f"Question: {task['question']}\nRead {source}\n{tasks['files'][source]}\n"
+                  "In answer, give the short exact value from this file. If this file is insufficient or "
+                  "superseded, return insufficient as the value.")
+        value = infer(verify, field_schema("answer", {"type": "string"})).get("answer")
+        if isinstance(value, str) and value.strip() and value.strip().casefold() != "insufficient":
+            answer, evidence = value.strip(), source
+            break
+        corrections += 1
+
     row = {
-        "task": task["key"], "mode": mode, "seed": seed, "answer": answer["answer"],
-        "evidence": answer["evidence"], "reads": files_read, "lookup": lookup, "lookup_ms": lookup_ms,
+        "task": task["key"], "mode": mode, "seed": seed, "answer": answer,
+        "evidence": evidence, "reads": files_read, "lookup": lookup, "lookup_ms": lookup_ms,
         "elapsed_ms": round((time.monotonic() - started) * 1000, 2), "load_ms": round(load_ns / 1e6, 2),
         "uncached_input_tokens": input_tokens, "cached_input_tokens": 0, "output_tokens": output_tokens,
         "corrections": corrections,
     }
-    row["correct"] = analyze_answer(row, task)
+    row["correct"] = answer == task["answer"] and evidence == task["source"]
     emit(row)
     return row
 

@@ -17,7 +17,12 @@ authoritative file before submitting an answer.
 
 Use three matched seed repetitions, rotating the three arms by task and
 repetition. Start a fresh chat each time. Allow four model actions and 90
-seconds per run. Include all lookup and verification time in the wall time,
+seconds per run. A model action either selects a numbered source file from
+the full list or reads its contents and returns a short answer. One retry
+can inspect another file after insufficient evidence. The first calibration
+discarded an open-text tool envelope after the model repeatedly failed to
+select files. The task corpus, matching, scoring, and adoption thresholds
+are the same across all arms. Include all lookup and verification time in the wall time,
 and report model load time separately. Unload the local runner after each
 request to disable cross-request prefix reuse. Record uncached input,
 cached input, output, corrections, read paths, retrieval misses, and answer
