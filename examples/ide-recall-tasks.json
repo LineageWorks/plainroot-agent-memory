@@ -1,0 +1,41 @@
+{
+  "files": {
+    "docs/build.md": "The desktop pipeline compiles a fast development target before running broad acceptance suites. Architecture overview: local jobs only, one workspace generation per UI session, owner-mediated approval for external actions. Typical checks include the shape suite, the geometry suite, and the editor smoke tests.",
+    "docs/archive/stream-migration.md": "Initial diagnosis of the Marsh pilot: notification order looked like the cause. Consider buffering early fragments until the UI thread sees the request acknowledgment. This experiment ran before the workspace replacement scenario was reproduced.",
+    "src/workbench/cancel.cpp": "Marsh follow-up, verified reproduction: a completed worker callback can arrive after the workspace closes and another workspace opens. Compare workspace_generation before publishing each callback. The cancel-stream acceptance test closes one workspace, opens another, then delivers a late callback.",
+    "src/workbench/preview.cpp": "The preview path coalesces same-document fragments by selected document identity. No workspace cancellation occurs in this code path. The preview-scroll test covers scrolling and geometry.",
+    "docs/decisions/adr-014.md": "Harbor provider profile decision, accepted. Keep provider authentication state in the IDE's private profile. The app_server owns credentials and persists them across IDE restarts. Reason: credentials stay outside project files and each project does not need its own account. The workspace owner still approves each disclosure.",
+    "docs/decisions/adr-011.md": "A temporary project-local account file was considered when Harbor was first prototyped. This record is superseded by ADR 014 and should not be used to choose the current owner.",
+    "src/profile/paths.cpp": "Installation paths are constructed from the application state root. The offline fixture substitutes a disposable state directory during acceptance and deletes it after the run.",
+    "docs/archive/large-file-pilot.md": "Juniper pilot limit: 96 MiB. Expect the acceptance branch to update the release limit after completing the large-document test. Re-check the active release profile before applying this guidance.",
+    "config/debug.toml": "Juniper developer-only profile. Document upper limit 320 MiB. This profile is active with --debug-documents and is excluded from the release packaging test.",
+    "config/release.toml": "# Juniper shipped large-document profile\n[editor]\nmax_document_mib = 192\n# Use this value for the installed release. Debug settings are independent.",
+    "tests/coverage.md": "The release packaging test reads config/release.toml. The transport smoke test reads no provider configuration. The leak test excludes the debug and benchmark profiles."
+  },
+  "tasks": [
+    {
+      "key": "resumed-bug",
+      "query": "Marsh",
+      "question": "Resume the Marsh cancellation bug. Which identifier must be compared before publishing an asynchronous callback? Report its exact spelling.",
+      "handoff": "Marsh cancellation follow-up located the current guard in the workbench cancellation implementation. Verify that file before advising on the race.",
+      "source": "src/workbench/cancel.cpp",
+      "answer": "workspace_generation"
+    },
+    {
+      "key": "design-decision",
+      "query": "Harbor",
+      "question": "Find the accepted Harbor decision. Which component owns the persisted credentials? Report the exact identifier used in the decision.",
+      "handoff": "Harbor kept the dedicated profile separate from the workspace. Verify the accepted decision to determine which component owns credentials.",
+      "source": "docs/decisions/adr-014.md",
+      "answer": "app_server"
+    },
+    {
+      "key": "stale-guidance",
+      "query": "Juniper",
+      "question": "A Juniper handoff refers to an old limit. What is the document limit in MiB in the active release? Report the current number as a string.",
+      "handoff": "Juniper pilot used 96 MiB. This note predates release; check the current release profile before reporting a limit.",
+      "source": "config/release.toml",
+      "answer": "192"
+    }
+  ]
+}
