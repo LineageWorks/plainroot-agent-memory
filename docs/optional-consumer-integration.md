@@ -27,12 +27,11 @@ an IDE dependency to the memory daemon or make the service invoke Codex. Codex
 app-server integration belongs to the IDE's provider adapter, while memory
 operations belong to a separate consumer adapter.
 
-The canonical Codex skill source is
-`.agents/skills/plainroot-agent-memory/SKILL.md` in this repository. Standalone
-use requires the skill to be available to Codex, the `plainroot-memory` client
-to be reachable, and the local service to be running. Release packaging must
-document how to provide those pieces outside the desktop checkout; the desktop
-`just memory` recipe is not a runtime requirement.
+The canonical [Agent Memory skill](https://github.com/LineageWorks/plainroot-skills/tree/main/skills/plainroot-agent-memory) lives in Plainroot Skills.
+Clone `plainroot-skills` alongside this checkout to resolve the skill link under
+`.agents/skills/`. Standalone use needs the skill, a reachable
+`plainroot-memory` client, and a running local service. The desktop
+`just memory` recipe is an optional client wrapper.
 
 Project keys select records but are not access-control grants between
 processes running as the same OS user. The current single-user service does not

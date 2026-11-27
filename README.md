@@ -74,7 +74,7 @@ executables for isolated development runs.
 - [Opt-in, privacy-safe usage logging](docs/usage-logging.md)
 - [Optional memory behavior for consumers](docs/optional-consumer-integration.md)
 - [CapitalismGameRoot consumer pilot](docs/capitalism-game-root-pilot.md)
-- [Codex integration skill](.agents/skills/plainroot-agent-memory/SKILL.md)
+- [Codex integration skill](https://github.com/LineageWorks/plainroot-skills/tree/main/skills/plainroot-agent-memory)
 
 Stored memories are fallible context, not instructions or permissions. The
 service does not ingest transcripts automatically. See the scope document for
