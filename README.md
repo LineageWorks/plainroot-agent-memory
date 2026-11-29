@@ -22,8 +22,17 @@ user.
 
 ## Build and run
 
-The daemon links against the staged `plainroot-core` from the adjacent
-`plainroot-desktop` development workspace, plus SQLite and nlohmann-json.
+The daemon links against the uninstalled `plainroot-core` build from the
+adjacent `plainroot-api` workspace, plus SQLite and nlohmann-json. This keeps
+development builds independent from both host-installed libraries and Desktop's
+staging prefix. The build checks the package metadata and library path against
+the selected API build tree and rejects stale paths.
+
+Build the API root first:
+
+```sh
+(cd ../plainroot-api && just build)
+```
 
 ```sh
 just build
@@ -62,9 +71,14 @@ explicitly after filling and verifying the template.
 
 The daemon stores data beneath `$XDG_DATA_HOME/plainroot/agent-memory/` and
 uses `$XDG_RUNTIME_DIR/plainroot/agent-memory.sock`. It requires an active user
-runtime directory. Set `PLAINROOT_AGENT_MEMORY_STAGE` to select a different
-Plainroot staging prefix, or pass `--socket` and `--database` directly to the
-executables for isolated development runs.
+runtime directory. Set `PLAINROOT_AGENT_MEMORY_API_ROOT` or
+`PLAINROOT_AGENT_MEMORY_API_BUILD_ROOT` to use a different API checkout/build
+tree. The project keeps its own build in `builddir/` and its staged install in
+`.stage/`. Override those with `PLAINROOT_AGENT_MEMORY_BUILD_ROOT` and
+`PLAINROOT_AGENT_MEMORY_STAGE_ROOT`; a separate build path is useful when an
+existing Meson build directory was created under an older checkout path. Pass
+`--socket` and `--database` directly to the executables for isolated
+development runs.
 
 ## Design notes
 

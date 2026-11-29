@@ -18,8 +18,9 @@ independent consumer of staged Plainroot libraries.
 - Keep the protocol and storage implementation private until consumer use
   validates a stable public API. The JSON socket contract is documented and
   versioned independently of C++ implementation types.
-- Use `plainroot-core` through the adjacent desktop workspace's staged prefix;
-  do not accidentally resolve a host-installed Plainroot library.
+- Use `plainroot-core` through the adjacent `plainroot-api` uninstalled Meson
+  build tree; verify the resolved package and runtime library come from that
+  tree rather than a host-installed Plainroot library.
 
 ## Source layout and changes
 
@@ -31,6 +32,9 @@ contract.
 Preserve unrelated changes in sibling repositories. Do not edit
 `plainroot-desktop/` or the game pilot repository as part of this project unless
 the user explicitly requests integration work there.
+
+Use `plainroot-scripts` for shared Meson setup behavior. Keep the memory
+project's build tree in `builddir/` and its install image in `.stage/`.
 
 Before a commit, run relevant build/check commands, inspect the staged diff,
 and run `git diff --check`. Every meaningful change gets a focused commit with
