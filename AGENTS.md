@@ -1,8 +1,8 @@
 # Plainroot Agent Memory Project Instructions
 
-This repository is the implementation project for the proposal in the sibling
-`short-term-mem/` directory. Keep it outside `plainroot-desktop/`; it is an
-independent consumer of staged Plainroot libraries.
+This repository owns the Agent Memory service and client described in the
+[pilot scope](docs/mvp-scope.md) and [protocol](docs/protocol-v1.md). Keep it
+outside `plainroot-desktop/` as an independent consumer of staged Plainroot libraries.
 
 ## Current implementation boundary
 
