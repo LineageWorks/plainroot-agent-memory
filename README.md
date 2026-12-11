@@ -65,6 +65,14 @@ ellipsis when truncated). Compact search rows also include `matched_in` fields
 (`content`, `category`, or `source_ref`). An empty result is `[]`. The default
 output remains the complete formatted protocol response.
 
+`export --project KEY --output FILE` writes project records in ID order
+as JSON Lines. The client publishes the destination after all pages pass
+the same snapshot check. If a project changes during export or the service
+restarts between pages, retry the export. An older daemon can return a
+complete short page. Multi-page exports require snapshot support.
+When exporting to stdout, check the command's exit status before using
+the output. An error can follow records already written to the stream.
+
 `handoff-template` prints a read-only scaffold for a resumable handoff. It
 works without the daemon and does not create or update a memory; use `put`
 explicitly after filling and verifying the template.

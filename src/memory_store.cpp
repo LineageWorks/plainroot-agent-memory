@@ -81,8 +81,12 @@ class Statement final {
 
 class Transaction final {
  public:
-  explicit Transaction(sqlite3* database) : database_(database) {
-    if (sqlite3_exec(database_, "BEGIN IMMEDIATE", nullptr, nullptr, nullptr) !=
+  enum class Mode { Write, Read };
+
+  explicit Transaction(sqlite3* database, Mode mode = Mode::Write)
+      : database_(database) {
+    const char* begin = mode == Mode::Read ? "BEGIN" : "BEGIN IMMEDIATE";
+    if (sqlite3_exec(database_, begin, nullptr, nullptr, nullptr) !=
         SQLITE_OK)
       database_error(database_, "Starting database transaction");
   }
@@ -257,11 +261,20 @@ MemoryStore::MemoryStore(const std::string& database_path) {
     database_ = nullptr;
     throw StoreError("storage_error", "Opening database: " + message);
   }
-  sqlite3_busy_timeout(database_, 3000);
-  if (chmod(database_path.c_str(), 0600) != 0)
-    database_error(database_, "Setting private database permissions");
-  initialize();
-  purge_expired();
+  try {
+    sqlite3_busy_timeout(database_, 3000);
+    if (chmod(database_path.c_str(), 0600) != 0)
+      database_error(database_, "Setting private database permissions");
+    initialize();
+    purge_expired();
+    Statement instance(database_, "SELECT hex(randomblob(16))");
+    if (!instance.row())
+      throw StoreError("storage_error", "Could not initialize export snapshots");
+    export_instance_ = column_text(instance.get(), 0);
+  } catch (...) {
+    sqlite3_close(database_);
+    throw;
+  }
 }
 
 MemoryStore::~MemoryStore() {
@@ -444,7 +457,12 @@ std::vector<MemoryRecord> MemoryStore::list(const std::string& project,
   if (limit == 0 || limit > 200 || offset > 1'000'000)
     throw StoreError("invalid_argument", "list page limit or offset is out of range");
   validate_filters(filters);
+  return list_visible(project, limit, offset, filters, utc_now());
+}
 
+std::vector<MemoryRecord> MemoryStore::list_visible(
+    const std::string& project, std::size_t limit, std::size_t offset,
+    const MemoryFilters& filters, const std::string& now) {
   const std::string sql = std::string("SELECT ") + kMemoryColumns +
       " FROM memories WHERE project=?1 AND "
       "(?2 IS NULL OR category=?2) "
@@ -455,12 +473,45 @@ std::vector<MemoryRecord> MemoryStore::list(const std::string& project,
   statement.bind_text(1, project);
   statement.bind_optional_text(2, filters.category);
   statement.bind_optional_text(3, filters.source_kind);
-  statement.bind_text(4, utc_now());
+  statement.bind_text(4, now);
   statement.bind_int64(5, static_cast<std::int64_t>(limit));
   statement.bind_int64(6, static_cast<std::int64_t>(offset));
   std::vector<MemoryRecord> records;
   while (statement.row()) records.push_back(read_memory(statement.get()));
   return records;
+}
+
+MemoryExportPage MemoryStore::export_page(
+    const std::string& project, std::size_t limit, std::size_t offset,
+    const std::optional<std::string>& snapshot) {
+  if (!valid_slug(project, 80))
+    throw StoreError("invalid_argument", "project must be a lowercase slug");
+  if (limit == 0 || limit > kExportPageSize || offset > 1'000'000 ||
+      (offset != 0 && !snapshot))
+    throw StoreError("invalid_argument", "export page requires a valid limit, offset, and snapshot");
+  purge_expired();
+  const auto now = utc_now();
+  Transaction transaction(database_, Transaction::Mode::Read);
+  MemoryExportPage page;
+  {
+    // IDs are never reused. A surviving insertion raises the maximum ID.
+    // Deletions alone reduce the count, and corrections only raise revisions.
+    Statement fingerprint(database_,
+        "SELECT count(*), coalesce(max(id),0), coalesce(sum(revision),0) "
+        "FROM memories WHERE project=?1 AND (expires_at IS NULL OR expires_at>?2)");
+    fingerprint.bind_text(1, project);
+    fingerprint.bind_text(2, now);
+    if (!fingerprint.row())
+      throw StoreError("storage_error", "Could not read the export snapshot");
+    page.snapshot = export_instance_;
+    for (int index = 0; index < 3; ++index)
+      page.snapshot += ":" + std::to_string(sqlite3_column_int64(fingerprint.get(), index));
+  }
+  if (snapshot && *snapshot != page.snapshot)
+    throw StoreError("conflict", "Memory export changed while reading pages. Retry the export.");
+  page.records = list_visible(project, limit, offset, {}, now);
+  transaction.commit();
+  return page;
 }
 
 std::vector<MemoryRevision> MemoryStore::history(const std::string& project,

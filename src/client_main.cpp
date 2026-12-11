@@ -1,6 +1,7 @@
 #include "paths.hpp"
 #include "client_output.hpp"
 #include "handoff_template.hpp"
+#include "memory_types.hpp"
 #include "usage_log.hpp"
 #include "unix_client.hpp"
 
@@ -205,23 +206,33 @@ int export_project(const std::string& socket_path, const Options& options,
   reject_unknown(options, {"project", "output"});
   const auto project = required(options, "project");
   ExportOutput output(optional(options, "output", "-"));
-  constexpr std::size_t page_size = 100;
+  constexpr auto page_size = plainroot::agent_memory::kExportPageSize;
   constexpr std::size_t maximum_export = 50'000;
   std::size_t offset = 0;
+  Json snapshot = nullptr;
   while (offset <= maximum_export) {
     auto request = base_request("list");
     request["project"] = project;
     request["limit"] = page_size;
     request["offset"] = offset;
-    const auto result = response(socket_path, request).at("result").at("memories");
-    if (!result.is_array()) throw std::runtime_error("Invalid list response from service");
-    for (const auto& memory : result) {
+    request["export_snapshot"] = snapshot;
+    const auto result = response(socket_path, request).at("result");
+    const auto& records = result.at("memories");
+    const auto token = result.value("export_snapshot", std::string{});
+    if (!records.is_array() || records.size() > page_size)
+      throw std::runtime_error("Invalid list response from service");
+    if (!snapshot.is_null() && snapshot != token)
+      throw std::runtime_error("Memory service returned inconsistent export snapshots");
+    if (token.empty() && records.size() == page_size)
+      throw std::runtime_error("This memory service does not support consistent multi-page exports");
+    if (!token.empty()) snapshot = token;
+    for (const auto& memory : records) {
       output.append(memory.dump() + "\n");
       ++offset;
       if (offset > maximum_export)
         throw std::runtime_error("Export exceeded the 50000 record safety limit");
     }
-    if (result.size() < page_size) {
+    if (records.size() < page_size) {
       output.commit();
       if (exported_count != nullptr) *exported_count = offset;
       return 0;

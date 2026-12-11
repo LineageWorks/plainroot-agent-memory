@@ -15,6 +15,11 @@ struct MemoryFilters {
   std::optional<std::string> source_kind;
 };
 
+struct MemoryExportPage {
+  std::vector<MemoryRecord> records;
+  std::string snapshot;
+};
+
 class MemoryStore final {
  public:
   explicit MemoryStore(const std::string& database_path);
@@ -37,6 +42,9 @@ class MemoryStore final {
   std::vector<MemoryRecord> list(const std::string& project,
                                  std::size_t limit, std::size_t offset,
                                  const MemoryFilters& filters = {});
+  MemoryExportPage export_page(const std::string& project, std::size_t limit,
+                               std::size_t offset,
+                               const std::optional<std::string>& snapshot);
   std::vector<MemoryRevision> history(const std::string& project,
                                       std::int64_t id);
   MemoryRecord correct(const std::string& project, std::int64_t id,
@@ -50,8 +58,13 @@ class MemoryStore final {
   void purge_expired();
   std::optional<MemoryRecord> get_unlocked(const std::string& project,
                                            std::int64_t id);
+  std::vector<MemoryRecord> list_visible(const std::string& project,
+                                         std::size_t limit, std::size_t offset,
+                                         const MemoryFilters& filters,
+                                         const std::string& now);
 
   sqlite3* database_ = nullptr;
+  std::string export_instance_;
 };
 
 }  // namespace plainroot::agent_memory

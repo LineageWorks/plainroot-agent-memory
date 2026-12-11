@@ -133,12 +133,23 @@ Json handle_request(const Json& request, MemoryStore& store) {
       const MemoryFilters filters{
           optional_string(request, "category"),
           optional_string(request, "source_kind")};
-      const auto records = store.list(
-          project, optional_size(request, "limit", 100, 200),
-          optional_size(request, "offset", 0, 1'000'000), filters);
-      Json result = Json::array();
-      for (const auto& record : records) result.push_back(record_json(record));
-      return success({{"memories", std::move(result)}});
+      const auto offset = optional_size(request, "offset", 0, 1'000'000);
+      Json result = {{"memories", Json::array()}};
+      std::vector<MemoryRecord> records;
+      if (request.contains("export_snapshot")) {
+        if (filters.category || filters.source_kind)
+          throw StoreError("invalid_argument", "export snapshots require an unfiltered list");
+        auto page = store.export_page(
+            project, optional_size(request, "limit", kExportPageSize, kExportPageSize),
+            offset, optional_string(request, "export_snapshot"));
+        result["export_snapshot"] = std::move(page.snapshot);
+        records = std::move(page.records);
+      } else {
+        records = store.list(project, optional_size(request, "limit", 100, 200),
+                             offset, filters);
+      }
+      for (const auto& record : records) result["memories"].push_back(record_json(record));
+      return success(std::move(result));
     }
     if (operation == "get") {
       const auto record = store.get(project, required_integer(request, "id"));

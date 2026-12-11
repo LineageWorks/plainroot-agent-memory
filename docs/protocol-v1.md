@@ -45,6 +45,20 @@ order is most recently updated first. Each memory body is limited to 16 KiB
 and each source reference to 2 KiB. History returns the most recent 1000
 revisions in ascending order.
 
+#### Consistent export pages
+
+Use an unfiltered `list` request with `export_snapshot: null` and
+`offset: 0` to start an export. The page limit is at most 32 records.
+The response includes `result.export_snapshot`, an opaque string.
+Send that string and the next offset with each subsequent page for the
+same project. A short page ends the export.
+
+The service checks the project snapshot and reads the page in the same
+database read transaction. A change to the project's live records or a
+service restart returns `conflict` so the client can retry. Writes in
+other projects do not invalidate the export.
+[SQLite read transaction behavior](https://www.sqlite.org/lang_transaction.html#read_transactions_versus_write_transactions)
+
 ### Read, history, correct, and delete
 
 ```json

@@ -70,6 +70,7 @@ install_data(
 )
 install_data(
   'README.md',
+  'CHANGELOG.md',
   'docs/mvp-scope.md',
   'docs/protocol-v1.md',
   'docs/project-conventions.md',
@@ -125,6 +126,12 @@ test(
   'memory CLI compact filters',
   python3,
   args: [files('tests/client_cli_test.py'), daemon, client],
+)
+
+test(
+  'memory CLI consistent bounded exports',
+  python3,
+  args: [files('tests/export_cli_test.py'), daemon, client],
 )
 
 socket_test = executable(

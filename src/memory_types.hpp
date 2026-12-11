@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
@@ -8,6 +9,9 @@
 #include <vector>
 
 namespace plainroot::agent_memory {
+
+// Even a fully JSON-escaped maximum-size record fits in a bounded export page.
+inline constexpr std::size_t kExportPageSize = 32;
 
 struct MemoryRecord {
   std::int64_t id = 0;
